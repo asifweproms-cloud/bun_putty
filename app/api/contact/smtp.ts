@@ -1,11 +1,13 @@
 import { Buffer } from "node:buffer";
 import { connect } from "node:tls";
+import { randomUUID } from "node:crypto";
+import { formatContactEmail } from "./email";
 
 export const emailPattern = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
 
 export async function sendContactEmail({
-  from, to, password, name, email, message,
-}: Record<"from" | "to" | "password" | "name" | "email" | "message", string>) {
+  from, to, password, email, title, details,
+}: Record<"from" | "to" | "password" | "email" | "title", string> & { details: [string, string][] }) {
   const host = "smtp.zoho.com";
   const socket = connect({ host, port: 465, servername: host });
   const timeout = setTimeout(() => socket.destroy(new Error("SMTP timed out")), 12_000);
@@ -45,18 +47,27 @@ export async function sendContactEmail({
     await command(`MAIL FROM:<${from}>`, 250);
     await command(`RCPT TO:<${to}>`, 250);
     await command("DATA", 354);
-    const body = Buffer.from(`Name: ${name}\nEmail: ${email}\n\n${message}`).toString("base64");
+    const { text, html } = formatContactEmail(title, details);
+    const boundary = `bun-patty-${randomUUID()}`;
+    const part = (type: string, content: string) => [
+      `--${boundary}`,
+      `Content-Type: text/${type}; charset=UTF-8`,
+      "Content-Transfer-Encoding: base64",
+      "",
+      ...(Buffer.from(content).toString("base64").match(/.{1,76}/g) ?? []),
+    ];
     await command([
       `From: Bun & Patty Website <${from}>`,
       `To: <${to}>`,
       `Reply-To: <${email}>`,
       `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
-      "Subject: New Bun & Patty website message",
+      `Subject: Bun & Patty | ${title}`,
       "MIME-Version: 1.0",
-      "Content-Type: text/plain; charset=UTF-8",
-      "Content-Transfer-Encoding: base64",
+      `Content-Type: multipart/alternative; boundary="${boundary}"`,
       "",
-      ...(body.match(/.{1,76}/g) ?? []),
+      ...part("plain", text),
+      ...part("html", html),
+      `--${boundary}--`,
       ".",
     ].join("\r\n"), 250);
   } finally {

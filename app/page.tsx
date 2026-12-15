@@ -1,5 +1,4 @@
 import Header from "@/components/Header";
-import ContactForm from "@/components/ContactForm";
 import {
   BoardsSection,
   Craft,
@@ -27,7 +26,15 @@ export default function Home() {
         <Craft />
         <GallerySection />
         <Visit />
-        <ContactForm />
+        <section className="section" id="contact" aria-labelledby="home-contact-title">
+          <div className="container">
+            <h2 className="section-title" id="home-contact-title">Contact us</h2>
+            <div className="visit-actions">
+              <a className="btn btn-green" href="/contact">Send a message</a>
+              <a className="btn btn-outline-dark" href="/care-guide">Care planning guide</a>
+            </div>
+          </div>
+        </section>
       </main>
       <Footer />
     </>

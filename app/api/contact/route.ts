@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { careNeeds, consultationOptions, dialCodes, locations, referralSources, services } from "@/data/contact";
 import { emailPattern, sendContactEmail } from "./smtp";
 
 interface ContactEnv {
@@ -44,12 +45,47 @@ export async function POST(request: Request) {
   if (!data || typeof data !== "object") return failure("Invalid submission.", 400);
   const fields = data as Record<string, unknown>;
   const field = (key: string) => typeof fields[key] === "string" ? fields[key].trim() : "";
-  const name = field("name");
+  const kind = field("kind");
+  if (kind !== "guide" && kind !== "message") return failure("Invalid form type.", 400);
+  const names = kind === "guide" ? [field("name")] : [field("firstName"), field("lastName")];
+  const phone = field("phone");
   const email = field("email");
-  const message = field("message");
-  if (!name || name.length > 100 || email.length > 254 || !emailPattern.test(email) ||
-      !message || message.length > 3000) {
-    return failure("Enter your name, a valid email, and a message up to 3,000 characters.", 400);
+  if (names.some((name) => !name || name.length > 100) || !phone || phone.length > 40 ||
+      !/[0-9]/.test(phone) || !/^[0-9+(). xX#-]+$/.test(phone) ||
+      email.length > 254 || !emailPattern.test(email)) {
+    return failure("Enter your name, a valid phone number, and a valid email address.", 400);
+  }
+  const details: [string, string][] = [
+    ["Name", names.join(" ")],
+    ["Email Address", email],
+  ];
+  const title = kind === "guide" ? "Care Planning Guide Request" : "New Contact Message";
+
+  if (kind === "guide") {
+    const careNeed = field("careNeed");
+    const timeline = field("timeline");
+    const consultation = field("consultation");
+    if ((careNeed && !careNeeds.includes(careNeed)) || timeline.length > 150 ||
+        (consultation && !consultationOptions.includes(consultation))) {
+      return failure("Check your care preferences and try again.", 400);
+    }
+    details.push(["Phone Number", phone], ["Care Need", careNeed],
+      ["Preferred Start Timeline", timeline], ["Preferred Consultation", consultation]);
+  } else {
+    const dialCode = field("dialCode");
+    const referral = field("referral");
+    const location = field("location");
+    const message = field("message");
+    const selected = fields.services;
+    if (!dialCodes.includes(dialCode) || (referral && !referralSources.includes(referral)) ||
+        (location && !locations.includes(location)) || !Array.isArray(selected) ||
+        selected.length > services.length || selected.some((item) => !services.includes(item)) ||
+        !message || message.length > 3000) {
+      return failure("Check the selected options and enter a message up to 3,000 characters.", 400);
+    }
+    details.push(["Phone Number", phone.startsWith("+") ? phone : `${dialCode} ${phone}`],
+      ["How They Heard About Us", referral], ["Location", location],
+      ["Selected Services", [...new Set(selected)].join(", ")], ["Message", message]);
   }
 
   const { env } = await getCloudflareContext({ async: true }).catch(() => ({ env: {} }));
@@ -62,7 +98,7 @@ export async function POST(request: Request) {
     const { success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "unknown" });
     if (!success) return failure("Too many messages. Please try again in a minute.", 429);
 
-    await sendContactEmail({ from, to, password, name, email, message });
+    await sendContactEmail({ from, to, password, email, title, details });
     return Response.json({ sent: true });
   } catch (error) {
     console.error("Contact delivery failed", error instanceof Error ? error.message : "Unknown error");
