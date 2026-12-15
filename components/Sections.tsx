@@ -376,6 +376,7 @@ export function Footer() {
           <nav aria-label="Footer">
             <a href="#menu">Menu</a>
             <a href="#craft">Our Craft</a>
+            <a href="#contact">Contact</a>
             <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">Instagram</a>
             <a href={PHONE_HREF}>{PHONE_DISPLAY}</a>
           </nav>

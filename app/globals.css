@@ -57,6 +57,28 @@ h1 em, h2 em { font-family: var(--font-accent), serif; font-style: italic; text-
 .btn-outline-dark { border-color: var(--ink); color: var(--ink); }
 .btn-small { padding: 10px 22px; font-size: 0.85rem; }
 
+.contact-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: clamp(24px, 5vw, 72px);
+  max-width: 1100px;
+}
+.contact-form { display: grid; gap: 16px; }
+.contact-form label { display: grid; gap: 6px; font-weight: 600; }
+.contact-form input, .contact-form textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.contact-form textarea { resize: vertical; }
+.contact-form button { justify-self: start; }
+.contact-form button:disabled { cursor: wait; opacity: .7; }
+
 /* Header */
 .site-header {
   position: sticky; top: 0; z-index: 50;

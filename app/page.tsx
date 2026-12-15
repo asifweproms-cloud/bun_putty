@@ -1,4 +1,5 @@
 import Header from "@/components/Header";
+import ContactForm from "@/components/ContactForm";
 import {
   BoardsSection,
   Craft,
@@ -26,6 +27,7 @@ export default function Home() {
         <Craft />
         <GallerySection />
         <Visit />
+        <ContactForm />
       </main>
       <Footer />
     </>
